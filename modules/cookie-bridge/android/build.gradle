@@ -12,7 +12,9 @@ useExpoPublishing()
 
 android {
   namespace "expo.modules.cookiebridge"
+  compileSdk rootProject.ext.compileSdkVersion
   defaultConfig {
+    minSdk rootProject.ext.minSdkVersion
     versionCode 1
     versionName "1.0.0"
   }

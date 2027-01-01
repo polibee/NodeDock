@@ -12,6 +12,7 @@ import { ProBadge } from '@/components/ProBadge';
 import { ReplyMoreMenu } from '@/components/ReplyMoreMenu';
 import { RichContent } from '@/components/RichContent';
 import { RoleBadges } from '@/components/RoleBadges';
+import { UserSignature } from '@/components/topic-detail/UserSignature';
 import { UserMetaBadges } from '@/components/UserMetaBadges';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -363,6 +364,8 @@ function ReplyItemBody({
             commentsPerPage={commentsPerPage}
           />
 
+          <UserSignature signature={reply.signature} signatureHtml={reply.signatureHtml} />
+
           <View style={styles.threadActions}>
             {onReplyToUser ? (
               <Pressable
@@ -698,6 +701,8 @@ function ReplyItemBody({
           floor={floor}
           commentsPerPage={commentsPerPage}
         />
+
+        <UserSignature signature={reply.signature} signatureHtml={reply.signatureHtml} />
 
         {onReplyToUser || onThankReply || (canEdit && onEditReply) || onMore ? (
           <View style={styles.actions}>

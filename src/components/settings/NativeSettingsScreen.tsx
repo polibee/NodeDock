@@ -90,6 +90,7 @@ import {
   type ReplyDisplayMode,
   type ReplySortOrder,
   type ThemeMode,
+  type UiStyle,
   type ViewMode,
 } from '@/theme/ThemeProvider';
 import {
@@ -131,6 +132,12 @@ const THEME_OPTIONS: { key: ThemeMode; label: string }[] = [
   { key: 'system', label: '跟随系统' },
   { key: 'light', label: '浅色' },
   { key: 'dark', label: '深色' },
+  { key: 'apple-light', label: 'Apple 极简浅色' },
+];
+
+const UI_STYLE_OPTIONS: { key: UiStyle; label: string }[] = [
+  { key: 'default', label: '原版界面' },
+  { key: 'apple-hig', label: 'Apple 极简' },
 ];
 
 const VIEW_MODE_OPTIONS: { key: ViewMode; label: string }[] = [
@@ -180,6 +187,8 @@ export function NativeSettingsScreen({ title = '设置' }: { title?: string } = 
     colors,
     themeMode,
     setThemeMode,
+    uiStyle,
+    setUiStyle,
     viewMode,
     setViewMode,
     showTopicPreview,
@@ -460,6 +469,28 @@ export function NativeSettingsScreen({ title = '设置' }: { title?: string } = 
 
           {/* MARK: 外观 */}
           <Section title="外观">
+            <Picker
+              label={
+                <SettingsIconTitle
+                  title="界面风格"
+                  systemName="sparkles"
+                  color="teal"
+                />
+              }
+              selection={uiStyle}
+              onSelectionChange={(next: string) => {
+                selectionHaptic();
+                setUiStyle(next as UiStyle);
+              }}
+              modifiers={[pickerStyle('menu')]}
+            >
+              {UI_STYLE_OPTIONS.map((opt) => (
+                <Text key={opt.key} modifiers={[tag(opt.key)]}>
+                  {opt.label}
+                </Text>
+              ))}
+            </Picker>
+
             <Picker
               label={
                 <SettingsIconTitle

@@ -38,7 +38,7 @@ import {
   SettingsIconTitle,
   SettingsLinkRow,
 } from '@/components/settings/SettingsRows';
-import type { ThemeMode, ViewMode } from '@/theme/ThemeProvider';
+import type { ThemeMode, UiStyle, ViewMode } from '@/theme/ThemeProvider';
 import {
   ACCENT_COLOR_PRESETS,
   normalizeHexColor,
@@ -219,12 +219,19 @@ export interface DrawerAppearanceSheetProps {
   bottomInset: number;
   viewMode: ViewMode;
   themeMode: ThemeMode;
+  uiStyle: UiStyle;
   accentColor: AccentColorValue;
   onClose: () => void;
   onSelectViewMode: (mode: ViewMode) => void;
   onSelectThemeMode: (mode: ThemeMode) => void;
+  onSelectUiStyle: (style: UiStyle) => void;
   onSelectAccentColor: (value: AccentColorValue) => void;
 }
+
+const UI_STYLE_OPTIONS: { key: UiStyle; label: string }[] = [
+  { key: 'default', label: '原版界面' },
+  { key: 'apple-hig', label: 'Apple 极简' },
+];
 
 const VIEW_OPTIONS: { key: ViewMode; label: string }[] = [
   { key: 'card', label: '卡片视图' },
@@ -232,9 +239,10 @@ const VIEW_OPTIONS: { key: ViewMode; label: string }[] = [
 ];
 
 const THEME_OPTIONS: { key: ThemeMode; label: string }[] = [
-  { key: 'system', label: '跟随系统' },
+  { key: 'system', label: '跟随' },
   { key: 'light', label: '浅色' },
   { key: 'dark', label: '深色' },
+  { key: 'apple-light', label: '极简浅' },
 ];
 
 export function DrawerAppearanceSheet({
@@ -242,10 +250,12 @@ export function DrawerAppearanceSheet({
   colors,
   viewMode,
   themeMode,
+  uiStyle,
   accentColor,
   onClose,
   onSelectViewMode,
   onSelectThemeMode,
+  onSelectUiStyle,
   onSelectAccentColor,
 }: DrawerAppearanceSheetProps) {
   const shouldMount = useDelayedSheetMount(visible);
@@ -276,6 +286,30 @@ export function DrawerAppearanceSheet({
               ]}
             >
               <Section title="列表与深浅模式">
+                <VStack alignment="leading" spacing={10}>
+                  <SettingsIconTitle
+                    title="界面风格"
+                    systemName="sparkles"
+                    color="teal"
+                  />
+                  <Picker<UiStyle>
+                    selection={uiStyle}
+                    onSelectionChange={(next) => {
+                      if (next && next !== uiStyle) {
+                        void Haptics.selectionAsync();
+                        onSelectUiStyle(next);
+                      }
+                    }}
+                    modifiers={[pickerStyle('segmented'), labelsHidden()]}
+                  >
+                    {UI_STYLE_OPTIONS.map((opt) => (
+                      <Text key={opt.key} modifiers={[tag(opt.key)]}>
+                        {opt.label}
+                      </Text>
+                    ))}
+                  </Picker>
+                </VStack>
+
                 <VStack alignment="leading" spacing={10}>
                   <SettingsIconTitle
                     title="帖子排版"

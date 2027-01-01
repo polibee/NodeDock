@@ -125,11 +125,14 @@ export function feedOptions(
   feedKey: string,
   { isAuthenticated }: ReadScope,
   sortBy: NodeSortMode = getFeedSortMode(feedKey),
+  anchorPage = 1,
 ) {
+  const safeAnchorPage = Math.max(1, Math.floor(anchorPage));
   return infiniteQueryOptions({
-    queryKey: queryKeys.feed(feedKey, isAuthenticated, sortBy),
+    queryKey: queryKeys.feed(feedKey, isAuthenticated, sortBy, safeAnchorPage),
     queryFn: ({ pageParam, signal }) => topics.feed(feedKey, pageParam, signal, sortBy),
-    initialPageParam: 1,
+    initialPageParam: safeAnchorPage,
+    getPreviousPageParam: (firstPage) => (firstPage.page > 1 ? firstPage.page - 1 : undefined),
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
     staleTime: QUERY_STALE_TIME.FEED,
   });

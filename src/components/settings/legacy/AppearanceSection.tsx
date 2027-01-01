@@ -21,10 +21,13 @@ import type {
   FontSizeMode,
   ReplyDisplayMode,
   ThemeMode,
+  UiStyle,
   ViewMode,
 } from '@/theme/ThemeProvider';
 import {
   ACCENT_COLOR_PRESETS,
+  APPLE_LIGHT_METRICS,
+  appleLightCardShadow,
   normalizeHexColor,
   typography,
   type AccentColorValue,
@@ -44,6 +47,8 @@ export interface AppearanceSectionProps {
   scaledTypography: AppTypography;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
+  uiStyle: UiStyle;
+  setUiStyle: (style: UiStyle) => void;
   viewMode: ViewMode;
   setViewMode: (mode: ViewMode) => void;
   showTopicPreview: boolean;
@@ -68,6 +73,8 @@ export function AppearanceSection({
   scaledTypography,
   themeMode,
   setThemeMode,
+  uiStyle,
+  setUiStyle,
   viewMode,
   setViewMode,
   showTopicPreview,
@@ -86,6 +93,7 @@ export function AppearanceSection({
   setContentImageMode,
   currentAppIconSource,
 }: AppearanceSectionProps) {
+  const isAppleLight = themeMode === 'apple-light' || uiStyle === 'apple-hig';
   const [hexInput, setHexInput] = useState(colors.brand);
 
   useEffect(() => {
@@ -118,7 +126,56 @@ export function AppearanceSection({
       >
         外观与阅读
       </Text>
-      <View style={[styles.card, { backgroundColor: colors.card }]}>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card },
+          isAppleLight && {
+            borderRadius: APPLE_LIGHT_METRICS.cardRadius,
+            borderCurve: 'continuous',
+            ...appleLightCardShadow,
+          },
+        ]}
+      >
+        <Text style={[typography.metadata, { color: colors.textSecondary }]}>界面风格</Text>
+        <View style={styles.optionRow}>
+          {(
+            [
+              { key: 'default', label: '原版界面' },
+              { key: 'apple-hig', label: 'Apple 极简' },
+            ] as { key: UiStyle; label: string }[]
+          ).map((opt) => {
+            const active = uiStyle === opt.key;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setUiStyle(opt.key);
+                }}
+                style={[
+                  styles.optionPill,
+                  {
+                    backgroundColor: active ? colors.brand : colors.surface2,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    typography.nodePill,
+                    styles.optionText,
+                    { color: active ? '#FFFFFF' : colors.textPrimary },
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+
         <Text style={[typography.metadata, { color: colors.textSecondary }]}>主题模式</Text>
         <View style={styles.optionRow}>
           {(
@@ -126,6 +183,7 @@ export function AppearanceSection({
               { key: 'system', label: '跟随系统' },
               { key: 'light', label: '浅色' },
               { key: 'dark', label: '深色' },
+              { key: 'apple-light', label: 'Apple 极简浅色' },
             ] as { key: ThemeMode; label: string }[]
           ).map((opt) => {
             const active = themeMode === opt.key;

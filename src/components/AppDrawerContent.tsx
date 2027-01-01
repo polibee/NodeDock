@@ -28,8 +28,17 @@ import { matchMemberForUsername } from '@/utils/memberProfilePolicy';
 import { syncDailyCheckinWidget } from '@/widgets';
 
 export function AppDrawerContent(props: DrawerContentComponentProps) {
-  const { colors, themeMode, setThemeMode, viewMode, setViewMode, accentColor, setAccentColor } =
-    useAppTheme();
+  const {
+    colors,
+    themeMode,
+    setThemeMode,
+    uiStyle,
+    setUiStyle,
+    viewMode,
+    setViewMode,
+    accentColor,
+    setAccentColor,
+  } = useAppTheme();
   const { isAuthenticated, hasWebSession, webSessionExpired, webSession, accountKey, logout } =
     useAuth();
   const isDrawerOpen = getDrawerStatusFromState(props.state, 'closed') === 'open';
@@ -361,10 +370,12 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
         bottomInset={insets.bottom}
         viewMode={viewMode}
         themeMode={themeMode}
+        uiStyle={uiStyle}
         accentColor={accentColor}
         onClose={() => setShowAppearanceSheet(false)}
         onSelectViewMode={setViewMode}
         onSelectThemeMode={setThemeMode}
+        onSelectUiStyle={setUiStyle}
         onSelectAccentColor={setAccentColor}
       />
     </View>

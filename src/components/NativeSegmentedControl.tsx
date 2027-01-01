@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { radius } from '@/theme/tokens';
+import { APPLE_LIGHT, APPLE_LIGHT_METRICS, radius } from '@/theme/tokens';
 
 export interface SegmentOption<T extends string> {
   key: T;
@@ -39,7 +39,7 @@ export function NativeSegmentedControl<T extends string>({
   style,
   accessibilityLabel,
 }: NativeSegmentedControlProps<T>) {
-  const { colors, typography } = useAppTheme();
+  const { colors, typography, isAppleLight } = useAppTheme();
 
   if (Platform.OS === 'ios') {
     return (
@@ -67,7 +67,12 @@ export function NativeSegmentedControl<T extends string>({
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.fallbackRow, { backgroundColor: colors.surface2 }, style]}
+      style={[
+        styles.fallbackRow,
+        isAppleLight && styles.appleFallbackRow,
+        { backgroundColor: isAppleLight ? APPLE_LIGHT.segmentedTrack : colors.surface2 },
+        style,
+      ]}
     >
       {options.map((opt) => {
         const active = opt.key === value;
@@ -82,12 +87,18 @@ export function NativeSegmentedControl<T extends string>({
               void Haptics.selectionAsync();
               onChange(opt.key);
             }}
-            style={[styles.fallbackItem, active && { backgroundColor: colors.card }]}
+            style={[
+              styles.fallbackItem,
+              isAppleLight && styles.appleFallbackItem,
+              active && { backgroundColor: colors.card },
+            ]}
           >
             <Text
+              numberOfLines={1}
               maxFontSizeMultiplier={1.35}
               style={[
                 typography.nodePill,
+                isAppleLight && styles.appleFallbackText,
                 { color: active ? colors.textPrimary : colors.textSecondary },
               ]}
             >
@@ -106,6 +117,11 @@ const styles = StyleSheet.create({
     padding: 2,
     borderRadius: radius.md,
   },
+  appleFallbackRow: {
+    padding: 2.5,
+    borderRadius: APPLE_LIGHT_METRICS.segmentedOuterRadius,
+    borderCurve: 'continuous',
+  },
   fallbackItem: {
     flex: 1,
     minHeight: 30,
@@ -113,5 +129,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.md - 2,
     paddingHorizontal: 10,
+  },
+  appleFallbackItem: {
+    borderRadius: APPLE_LIGHT_METRICS.segmentedThumbRadius,
+    borderCurve: 'continuous',
+    paddingHorizontal: 4,
+  },
+  appleFallbackText: {
+    fontSize: 12,
   },
 });

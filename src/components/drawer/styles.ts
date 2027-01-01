@@ -1,12 +1,18 @@
 import { StyleSheet } from 'react-native';
 
-import type { ThemeMode, ViewMode } from '@/theme/ThemeProvider';
+import type { ThemeMode, UiStyle, ViewMode } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 export const APPEARANCE_OPTIONS: { key: ThemeMode; label: string }[] = [
   { key: 'light', label: '日间纯白' },
+  { key: 'apple-light', label: 'Apple 极简浅色' },
   { key: 'dark', label: '纯黑夜间 (OLED)' },
   { key: 'system', label: '跟随系统' },
+];
+
+export const UI_STYLE_OPTIONS: { key: UiStyle; title: string; subtitle: string }[] = [
+  { key: 'default', title: '原版界面', subtitle: '保留 NodeDock 原有设计' },
+  { key: 'apple-hig', title: 'Apple 极简', subtitle: 'HIG 浅色卡片 · 随时切回' },
 ];
 
 export const VIEW_MODE_CARDS: { key: ViewMode; title: string; subtitle: string }[] = [

@@ -45,6 +45,8 @@ export function LegacySettingsScreen() {
     typography: scaledTypography,
     themeMode,
     setThemeMode,
+    uiStyle,
+    setUiStyle,
     viewMode,
     setViewMode,
     showTopicPreview,
@@ -320,6 +322,8 @@ export function LegacySettingsScreen() {
           scaledTypography={scaledTypography}
           themeMode={themeMode}
           setThemeMode={setThemeMode}
+          uiStyle={uiStyle}
+          setUiStyle={setUiStyle}
           viewMode={viewMode}
           setViewMode={setViewMode}
           showTopicPreview={showTopicPreview}

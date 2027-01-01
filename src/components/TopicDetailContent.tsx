@@ -43,6 +43,7 @@ import { resolveTopicLoadErrorView } from '@/utils/topicAccessError';
 import { EditContentModal, type EditContentModalTarget } from '@/components/EditContentModal';
 import { EmptyState } from '@/components/EmptyState';
 import { ListFooter } from '@/components/ListFooter';
+import { PaginationScrollDock } from '@/components/PaginationScrollDock';
 import { RefreshFeedbackPill } from '@/components/RefreshFeedbackPill';
 import { ReplyItem } from '@/components/ReplyItem';
 import { SafeScreen } from '@/components/SafeScreen';
@@ -521,6 +522,14 @@ export function TopicDetailContent({
     [embedded, frostedHeaderInset, useFrostedIosHeader],
   );
 
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const showScrollTopRef = useRef(false);
+
+  useEffect(() => {
+    showScrollTopRef.current = false;
+    setShowScrollTop(false);
+  }, [topicId]);
+
   const handleTopicScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -530,6 +539,12 @@ export function TopicDetailContent({
       const topInset = Math.max(0, -restY);
       const scrolledY = y - restY;
       recordReadingAtYRef.current?.(Math.max(0, scrolledY));
+
+      const shouldShowTop = scrolledY > 420;
+      if (shouldShowTop !== showScrollTopRef.current) {
+        showScrollTopRef.current = shouldShowTop;
+        setShowScrollTop(shouldShowTop);
+      }
 
       // 1. 底部评论胶囊拉伸/收起：忽略顶部与底部的橡皮筋回弹越界，向上滑阅读正文/评论时拉长成「写评论...」，回顶或大幅下滑时收为圆钮
       const maxScrollableSpan = Math.max(
@@ -1598,6 +1613,31 @@ export function TopicDetailContent({
       ) : null}
 
       {/* Bottom action / reply bar: owns reply typing state so typing never re-renders the reply list */}
+      {!isTopicModerated && !composerOpen && topic ? (
+        <PaginationScrollDock
+          showPagination={Boolean(topic.totalPages && topic.totalPages > 1)}
+          currentPage={isLatestSort ? (firstLoadedPage ?? anchorPage) : (lastLoadedPage ?? anchorPage)}
+          totalPages={topic.totalPages}
+          hasNextPage={Boolean(hasNextPage)}
+          isLoadingPage={isFetchingNextPage || isFetchingPreviousPage}
+          onChangePage={(targetPage) => {
+            setAnchorPage(targetPage);
+            showScrollTopRef.current = false;
+            setShowScrollTop(false);
+            listRef.current?.scrollToOffset({ offset: 0, animated: false });
+          }}
+          showScrollTop={showScrollTop}
+          onScrollToTop={() => {
+            listRef.current?.scrollToOffset({ offset: 0, animated: true });
+            handleTopicScrollToTop();
+          }}
+          bottomOffset={
+            showInlineBottomBar
+              ? Math.max(bottomSafeInset, spacing.md) + 64
+              : Math.max(bottomSafeInset, 14) + 12
+          }
+        />
+      ) : null}
       {!isTopicModerated ? (
         <TopicComposerBar
           ref={composerRef}

@@ -6,10 +6,14 @@ export const queryKeys = {
     feedKey: string,
     isAuthenticated: boolean,
     sortBy: 'replyTime' | 'postTime' = 'replyTime',
-  ) =>
-    feedKey.startsWith('node:') && sortBy === 'postTime'
-      ? ([...queryKeys.feeds(), feedKey, isAuthenticated ? 'authed' : 'anon', 'postTime'] as const)
-      : ([...queryKeys.feeds(), feedKey, isAuthenticated ? 'authed' : 'anon'] as const),
+    anchorPage = 1,
+  ) => {
+    const base =
+      feedKey.startsWith('node:') && sortBy === 'postTime'
+        ? ([...queryKeys.feeds(), feedKey, isAuthenticated ? 'authed' : 'anon', 'postTime'] as const)
+        : ([...queryKeys.feeds(), feedKey, isAuthenticated ? 'authed' : 'anon'] as const);
+    return anchorPage > 1 ? ([...base, 'anchor', anchorPage] as const) : base;
+  },
   trending: (limit = 10) => [...queryKeys.feeds(), 'trending', limit] as const,
   hotLists: () => [...queryKeys.all, 'hotList'] as const,
   hotList: (kind: 'realtime' | 'daily' | 'weekly') => [...queryKeys.hotLists(), kind] as const,
@@ -20,16 +24,25 @@ export const queryKeys = {
     nodeName: string,
     isAuthenticated: boolean,
     sortBy: 'replyTime' | 'postTime' = 'replyTime',
-  ) =>
-    sortBy === 'postTime'
-      ? ([
-          ...queryKeys.nodes(),
-          nodeName,
-          'topics',
-          isAuthenticated ? 'authed' : 'anon',
-          'postTime',
-        ] as const)
-      : ([...queryKeys.nodes(), nodeName, 'topics', isAuthenticated ? 'authed' : 'anon'] as const),
+    anchorPage = 1,
+  ) => {
+    const base =
+      sortBy === 'postTime'
+        ? ([
+            ...queryKeys.nodes(),
+            nodeName,
+            'topics',
+            isAuthenticated ? 'authed' : 'anon',
+            'postTime',
+          ] as const)
+        : ([
+            ...queryKeys.nodes(),
+            nodeName,
+            'topics',
+            isAuthenticated ? 'authed' : 'anon',
+          ] as const);
+    return anchorPage > 1 ? ([...base, 'anchor', anchorPage] as const) : base;
+  },
   topics: () => [...queryKeys.all, 'topic'] as const,
   topic: (topicId: number) => [...queryKeys.topics(), topicId] as const,
   topicPreview: (topicId: number, accountKey: string) =>

@@ -2,8 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import type { LegendListRef } from '@legendapp/list/react-native';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  StyleSheet,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useCurrentTabScrollY, useIsTabFocused } from 'react-native-collapsible-tab';
 import { TabLegendList } from 'react-native-collapsible-tab/legend-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +18,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { renderFeedScrollView } from '@/components/FeedScrollView';
 import { FeedUpdatesBanner } from '@/components/FeedUpdatesBanner';
 import { ListFooter } from '@/components/ListFooter';
+import { PaginationScrollDock } from '@/components/PaginationScrollDock';
 import { RefreshFeedbackPill } from '@/components/RefreshFeedbackPill';
 import { SwipeableTopicCard } from '@/components/SwipeableTopicCard';
 import { TopicListSkeleton } from '@/components/TopicListSkeleton';
@@ -87,6 +92,10 @@ export const FeedTabPanel = React.memo(function FeedTabPanel({
   const currentTabScrollY = useCurrentTabScrollY();
 
   const listRef = useRef<LegendListRef>(null);
+  const [anchorPage, setAnchorPage] = useState(1);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const showScrollTopRef = useRef(false);
+
   const {
     data,
     dataUpdatedAt,
@@ -98,7 +107,9 @@ export const FeedTabPanel = React.memo(function FeedTabPanel({
     error,
     refetch,
     fetchNextPage,
-  } = useTopicsFeed(feedKey);
+  } = useTopicsFeed(feedKey, anchorPage);
+
+  const lastLoadedPage = data?.pages[data.pages.length - 1]?.page ?? anchorPage;
 
   const ready = Boolean(data) && !error && !isFetching;
 
@@ -156,6 +167,8 @@ export const FeedTabPanel = React.memo(function FeedTabPanel({
     !emptyFill.capped;
 
   const handleShowFeedUpdates = useCallback(() => {
+    showScrollTopRef.current = false;
+    setShowScrollTop(false);
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
     void refetch();
   }, [refetch]);
@@ -170,6 +183,8 @@ export const FeedTabPanel = React.memo(function FeedTabPanel({
     if (!isTabFocused) return;
     return subscribeHomeTabRetap(() => {
       const y = currentTabScrollY.value;
+      showScrollTopRef.current = false;
+      setShowScrollTop(false);
       if (y > 12) {
         void Haptics.selectionAsync();
         listRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -206,6 +221,27 @@ export const FeedTabPanel = React.memo(function FeedTabPanel({
     }
   }, [autoMinimizeTabBar]);
 
+  const handleScrollSettle = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const shouldShow = event.nativeEvent.contentOffset.y > 420;
+    if (shouldShow !== showScrollTopRef.current) {
+      showScrollTopRef.current = shouldShow;
+      setShowScrollTop(shouldShow);
+    }
+  }, []);
+
+  const handleChangePage = useCallback((targetPage: number) => {
+    setAnchorPage(targetPage);
+    showScrollTopRef.current = false;
+    setShowScrollTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []);
+
+  const handleScrollToTop = useCallback(() => {
+    showScrollTopRef.current = false;
+    setShowScrollTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, []);
+
   const renderTopicItem = useCallback(
     ({ item }: { item: TopicSummary }) => (
       <SwipeableTopicCard
@@ -238,6 +274,8 @@ export const FeedTabPanel = React.memo(function FeedTabPanel({
       contentContainerStyle={listContentContainerStyle}
       refreshControl={refreshControl}
       onScrollBeginDrag={handleScrollBeginDrag}
+      onScrollEndDrag={handleScrollSettle}
+      onMomentumScrollEnd={handleScrollSettle}
       renderItem={renderTopicItem}
       onEndReached={handleEndReached}
       onEndReachedThreshold={1.2}
@@ -298,10 +336,22 @@ export const FeedTabPanel = React.memo(function FeedTabPanel({
         feedKey={feedKey}
         firstPage={data?.pages[0]?.items}
         dataUpdatedAt={dataUpdatedAt}
-        enabled={ready && !onSelectTopic}
+        enabled={ready && anchorPage === 1 && !onSelectTopic}
         onPressRefresh={handleShowFeedUpdates}
       />
       {ready && <AdjacentFeedPrefetch feedKey={feedKey} />}
+      {isTabFocused && (topics.length > 0 || anchorPage > 1) ? (
+        <PaginationScrollDock
+          showPagination={Boolean(hasNextPage) || lastLoadedPage > 1}
+          currentPage={lastLoadedPage}
+          hasNextPage={Boolean(hasNextPage)}
+          isLoadingPage={isFetchingNextPage || isFetching}
+          onChangePage={handleChangePage}
+          showScrollTop={showScrollTop}
+          onScrollToTop={handleScrollToTop}
+          bottomOffset={Math.max(insets.bottom, 12) + 14}
+        />
+      ) : null}
     </>
   );
 });

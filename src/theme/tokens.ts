@@ -1,4 +1,57 @@
-import { Platform, type TextStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
+
+export const APPLE_LIGHT = {
+  // 画布与表面
+  bg: '#F2F2F7', // systemGroupedBackground（页面底层）
+  surface: '#FFFFFF', // 卡片 / 列表 / 底部弹窗纯白表面
+  surfaceMuted: '#E5E5EA', // 次级填充 / 轨道背景
+  segmentedTrack: 'rgba(118, 118, 128, 0.12)', // 分段控制器外框轨道
+  // 文字三级灰度
+  label: '#000000', // 主标题 / 关键数字
+  secondaryLabel: 'rgba(60, 60, 67, 0.65)', // 副标题 / 说明
+  tertiaryLabel: '#8E8E93', // 占位符 / 时间戳 / 弱提示
+  separator: 'rgba(60, 60, 67, 0.12)', // 分组列表内部发丝分割线
+  // 语义点缀色（主色 + 10~12% 浅底 Tint）
+  blue: '#007AFF',
+  bluePressed: '#0062CC',
+  blueTint: 'rgba(0, 122, 255, 0.10)',
+  green: '#248A3D',
+  greenBright: '#34C759',
+  greenTint: 'rgba(52, 199, 89, 0.12)',
+  red: '#D70015',
+  redBright: '#FF3B30',
+  redTint: 'rgba(255, 59, 48, 0.10)',
+  orange: '#C96A00',
+  orangeBright: '#FF9500',
+  orangeTint: 'rgba(255, 149, 0, 0.12)',
+  purple: '#8944AB',
+  purpleTint: 'rgba(175, 82, 222, 0.12)',
+  teal: '#0A7E8C',
+  tealTint: 'rgba(48, 176, 199, 0.12)',
+} as const;
+
+export const APPLE_LIGHT_METRICS = {
+  cardRadius: 18,
+  sheetRadius: 24,
+  buttonRadius: 13,
+  buttonCompactRadius: 10,
+  segmentedOuterRadius: 11,
+  segmentedThumbRadius: 8.5,
+  pillRadius: 999,
+  cardPressScale: 0.992,
+} as const;
+
+export const appleLightCardShadow: ViewStyle = {
+  shadowColor: '#000000',
+  shadowOpacity: 0.04,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 1,
+};
+
+export const tabularNums: TextStyle = {
+  fontVariant: ['tabular-nums'],
+};
 
 export const palette = {
   // Brand & Semantic (from DESIGN.md)
@@ -101,6 +154,28 @@ export const darkColors: AppColors = {
   iconInactive: palette.iconInactiveDark,
   tabBarBg: palette.canvasDark,
   isDark: true,
+};
+
+export const appleLightColors: AppColors = {
+  brand: APPLE_LIGHT.blue,
+  brandPressed: APPLE_LIGHT.bluePressed,
+  alert: APPLE_LIGHT.red,
+  accentWarm: APPLE_LIGHT.orange,
+  accentCool: APPLE_LIGHT.teal,
+  success: APPLE_LIGHT.green,
+  warning: APPLE_LIGHT.orangeBright,
+  link: APPLE_LIGHT.blue,
+  canvas: APPLE_LIGHT.bg,
+  card: APPLE_LIGHT.surface,
+  surface2: APPLE_LIGHT.surfaceMuted,
+  divider: APPLE_LIGHT.separator,
+  textPrimary: APPLE_LIGHT.label,
+  textSecondary: APPLE_LIGHT.secondaryLabel,
+  textVisited: APPLE_LIGHT.tertiaryLabel,
+  textTertiary: APPLE_LIGHT.tertiaryLabel,
+  iconInactive: APPLE_LIGHT.tertiaryLabel,
+  tabBarBg: APPLE_LIGHT.surface,
+  isDark: false,
 };
 
 export const spacing = {
@@ -239,7 +314,19 @@ export function isPresetAccentKey(value: string): value is AccentColorKey {
 export function resolveAccentColors(
   value: AccentColorValue,
   isDark: boolean,
+  options?: { defaultLightBrand?: string; defaultLightPressed?: string },
 ): { brand: string; brandPressed: string } {
+  if (value === 'default' && !isDark && options?.defaultLightBrand) {
+    return {
+      brand: options.defaultLightBrand,
+      brandPressed:
+        options.defaultLightPressed ??
+        darkenHexColor(
+          normalizeHexColor(options.defaultLightBrand) ?? '#007AFF',
+          0.82,
+        ),
+    };
+  }
   const preset = ACCENT_COLOR_PRESETS.find((p) => p.key === value);
   if (preset) {
     return {

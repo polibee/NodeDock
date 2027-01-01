@@ -12,6 +12,8 @@ import { Appearance, Platform, useColorScheme } from 'react-native';
 import { useAuth } from '@/store/AuthProvider';
 import { getScopedPrefItem, setScopedPrefItem, STORAGE_KEYS } from '@/store/storage';
 import {
+  APPLE_LIGHT,
+  appleLightColors,
   darkColors,
   FONT_SIZE_SCALE,
   getScaledTypography,
@@ -29,7 +31,8 @@ import {
 
 import { setRuntimeExternalLinkMode, type ExternalLinkMode } from '@/utils/externalLink';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
+export type ThemeMode = 'system' | 'light' | 'dark' | 'apple-light';
+export type UiStyle = 'default' | 'apple-hig';
 export type ViewMode = 'card' | 'classic';
 export type ReplyDisplayMode = 'flat' | 'quote' | 'thread';
 export type ReplySortOrder = 'default' | 'latest';
@@ -46,6 +49,10 @@ interface AppThemeContextValue {
   setAccentColor: (value: AccentColorValue) => void;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
+  uiStyle: UiStyle;
+  setUiStyle: (style: UiStyle) => void;
+  isAppleHig: boolean;
+  isAppleLight: boolean;
   viewMode: ViewMode;
   setViewMode: (mode: ViewMode) => void;
   showTopicPreview: boolean;
@@ -76,6 +83,10 @@ const AppThemeContext = createContext<AppThemeContextValue>({
   setAccentColor: () => {},
   themeMode: 'system',
   setThemeMode: () => {},
+  uiStyle: 'default',
+  setUiStyle: () => {},
+  isAppleHig: false,
+  isAppleLight: false,
   viewMode: 'card',
   setViewMode: () => {},
   showTopicPreview: true,
@@ -100,6 +111,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const { accountKey, isHydrated } = useAuth();
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const [uiStyle, setUiStyleState] = useState<UiStyle>('default');
   const [viewMode, setViewModeState] = useState<ViewMode>('card');
   const [showTopicPreview, setShowTopicPreviewState] = useState(true);
   const [replyDisplayMode, setReplyDisplayModeState] = useState<ReplyDisplayMode>('flat');
@@ -117,6 +129,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       const [
         savedTheme,
+        savedUiStyle,
         savedView,
         savedShowTopicPreview,
         savedReplyQuoteMode,
@@ -128,6 +141,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
         savedContentImageMode,
       ] = await Promise.all([
         getScopedPrefItem(STORAGE_KEYS.THEME_MODE, accountKey),
+        getScopedPrefItem(STORAGE_KEYS.UI_STYLE, accountKey),
         getScopedPrefItem(STORAGE_KEYS.VIEW_MODE, accountKey),
         getScopedPrefItem(STORAGE_KEYS.SHOW_TOPIC_PREVIEW, accountKey),
         getScopedPrefItem(STORAGE_KEYS.REPLY_QUOTE_MODE, accountKey),
@@ -141,10 +155,14 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
 
       setThemeModeState(
-        savedTheme === 'system' || savedTheme === 'light' || savedTheme === 'dark'
+        savedTheme === 'system' ||
+          savedTheme === 'light' ||
+          savedTheme === 'dark' ||
+          savedTheme === 'apple-light'
           ? savedTheme
           : 'system',
       );
+      setUiStyleState(savedUiStyle === 'apple-hig' ? 'apple-hig' : 'default');
       setViewModeState(savedView === 'card' || savedView === 'classic' ? savedView : 'card');
       setShowTopicPreviewState(savedShowTopicPreview !== '0');
       setReplyDisplayModeState(
@@ -195,6 +213,16 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
     (mode: ThemeMode) => {
       setThemeModeState(mode);
       void setScopedPrefItem(STORAGE_KEYS.THEME_MODE, accountKey, mode);
+    },
+    [accountKey],
+  );
+
+  const setUiStyle = useCallback(
+    (style: UiStyle) => {
+      startTransition(() => {
+        setUiStyleState(style);
+      });
+      void setScopedPrefItem(STORAGE_KEYS.UI_STYLE, accountKey, style);
     },
     [accountKey],
   );
@@ -299,6 +327,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
 
   const resetTheme = useCallback(() => {
     setThemeModeState('system');
+    setUiStyleState('default');
     setViewModeState('card');
     setShowTopicPreviewState(true);
     setReplyDisplayModeState('flat');
@@ -311,24 +340,42 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
     setContentImageModeState('compact');
   }, []);
 
-  const resolvedDark = themeMode === 'dark' || (themeMode === 'system' && systemScheme === 'dark');
+  const isAppleHig = uiStyle === 'apple-hig';
+  const isAppleLight = isAppleHig || themeMode === 'apple-light';
+  const resolvedDark =
+    !isAppleHig && (themeMode === 'dark' || (themeMode === 'system' && systemScheme === 'dark'));
   const fontScale = FONT_SIZE_SCALE[fontSizeMode];
 
   useEffect(() => {
     if (!isThemeReady || Platform.OS === 'web') return;
-    Appearance.setColorScheme(themeMode === 'system' ? 'unspecified' : themeMode);
-  }, [isThemeReady, themeMode]);
+    if (isAppleHig) {
+      Appearance.setColorScheme('light');
+      return;
+    }
+    Appearance.setColorScheme(
+      themeMode === 'system' ? 'unspecified' : themeMode === 'dark' ? 'dark' : 'light',
+    );
+  }, [isAppleHig, isThemeReady, themeMode]);
 
   const colors = useMemo<AppColors>(() => {
-    const baseColors = resolvedDark ? darkColors : lightColors;
-    const resolvedAccent = resolveAccentColors(accentColor, resolvedDark);
+    const baseColors = isAppleLight ? appleLightColors : resolvedDark ? darkColors : lightColors;
+    const resolvedAccent = resolveAccentColors(
+      accentColor,
+      resolvedDark,
+      isAppleLight
+        ? {
+            defaultLightBrand: APPLE_LIGHT.blue,
+            defaultLightPressed: APPLE_LIGHT.bluePressed,
+          }
+        : undefined,
+    );
     return {
       ...baseColors,
       brand: resolvedAccent.brand,
       brandPressed: resolvedAccent.brandPressed,
       link: resolvedAccent.brand,
     };
-  }, [resolvedDark, accentColor]);
+  }, [isAppleLight, resolvedDark, accentColor]);
 
   const scaledTypography = useMemo(() => getScaledTypography(fontScale), [fontScale]);
 
@@ -343,6 +390,10 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
       setAccentColor,
       themeMode,
       setThemeMode,
+      uiStyle,
+      setUiStyle,
+      isAppleHig,
+      isAppleLight,
       viewMode,
       setViewMode,
       showTopicPreview,
@@ -372,6 +423,10 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
       setAccentColor,
       themeMode,
       setThemeMode,
+      uiStyle,
+      setUiStyle,
+      isAppleHig,
+      isAppleLight,
       viewMode,
       setViewMode,
       showTopicPreview,

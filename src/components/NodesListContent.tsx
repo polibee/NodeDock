@@ -21,6 +21,7 @@ import { useAllNodes, type NodeSummary } from '@/api';
 import { nodeDetailOptions } from '@/api/readingQueries';
 import { EmptyState } from '@/components/EmptyState';
 import { FilterPills, type FilterPillOption } from '@/components/FilterPills';
+import { HigNodesOverview } from '@/components/hig/screens/HigNodesOverview';
 import { ListFooter } from '@/components/ListFooter';
 import { NodeRow } from '@/components/NodeRow';
 import { RefreshFeedbackPill } from '@/components/RefreshFeedbackPill';
@@ -64,7 +65,21 @@ interface NodesListContentProps {
   onSelectNode?: (node: NodeSummary) => void;
 }
 
-export function NodesListContent({
+export function NodesListContent(props: NodesListContentProps) {
+  const { isAppleHig } = useAppTheme();
+  if (isAppleHig) {
+    return (
+      <HigNodesOverview
+        mode={props.mode}
+        selectedNodeName={props.selectedNodeName}
+        onSelectNode={props.onSelectNode}
+      />
+    );
+  }
+  return <DefaultNodesListContent {...props} />;
+}
+
+function DefaultNodesListContent({
   mode = 'screen',
   selectedNodeName = null,
   onSelectNode,

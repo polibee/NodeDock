@@ -6,13 +6,22 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { stripHtml, type TopicSummary } from '@/api';
 import { AvatarImage } from '@/components/AvatarImage';
+import { HigTopicCard } from '@/components/hig/screens/HigTopicCard';
 import { HighlightedTitle } from '@/components/HighlightedTitle';
 import { ProBadge } from '@/components/ProBadge';
 import { RoleBadges } from '@/components/RoleBadges';
 import { UserMetaBadges } from '@/components/UserMetaBadges';
 import { useIsTopicRead } from '@/store/BrowsingHistoryProvider';
 import { useAppTheme, type ViewMode } from '@/theme/ThemeProvider';
-import { radius, spacing, type AppTypography } from '@/theme/tokens';
+import {
+  APPLE_LIGHT,
+  APPLE_LIGHT_METRICS,
+  appleLightCardShadow,
+  radius,
+  spacing,
+  tabularNums,
+  type AppTypography,
+} from '@/theme/tokens';
 import { isDrawerGestureBlockingTap } from '@/utils/drawerGestureGuard';
 import { formatCount, formatRelativeTime } from '@/utils/format';
 
@@ -32,7 +41,28 @@ interface TopicCardProps {
   showTopicPreviewOverride?: boolean;
 }
 
-export function TopicCard({
+export function TopicCard(props: TopicCardProps) {
+  const { isAppleHig } = useAppTheme();
+  if (isAppleHig) {
+    return (
+      <HigTopicCard
+        topic={props.topic}
+        onPress={props.onPress}
+        onLongPress={props.onLongPress}
+        onPressNode={props.onPressNode}
+        showPreview={props.showPreview}
+        timestampLabel={props.timestampLabel}
+        selected={props.selected}
+        dimWhenRead={props.dimWhenRead}
+        typographyOverride={props.typographyOverride}
+        showTopicPreviewOverride={props.showTopicPreviewOverride}
+      />
+    );
+  }
+  return <DefaultTopicCard {...props} />;
+}
+
+function DefaultTopicCard({
   topic,
   onPress,
   onLongPress,
@@ -47,7 +77,7 @@ export function TopicCard({
   showTopicPreviewOverride,
 }: TopicCardProps) {
   const theme = useAppTheme();
-  const { colors, accentColor } = theme;
+  const { colors, accentColor, isAppleLight } = theme;
   const viewMode = viewModeOverride ?? theme.viewMode;
   const typography = typographyOverride ?? theme.typography;
   const showTopicPreview = showTopicPreviewOverride ?? theme.showTopicPreview;
@@ -88,12 +118,29 @@ export function TopicCard({
       style={({ pressed }) => [
         styles.base,
         isCard ? styles.cardContainer : styles.classicContainer,
+        isCard && isAppleLight && styles.appleLightCardContainer,
+        isCard && isAppleLight && appleLightCardShadow,
         selected && (isCard ? styles.cardSelected : styles.classicSelected),
         {
-          backgroundColor: pressed ? colors.surface2 : selected ? `${colors.brand}12` : colors.card,
+          backgroundColor:
+            isCard && isAppleLight
+              ? selected
+                ? accentColor === 'default'
+                  ? APPLE_LIGHT.blueTint
+                  : `${colors.brand}1A`
+                : colors.card
+              : pressed
+                ? colors.surface2
+                : selected
+                  ? `${colors.brand}12`
+                  : colors.card,
           borderBottomColor: colors.divider,
           borderColor: selected ? `${colors.brand}45` : undefined,
           borderLeftColor: selected && !isCard ? colors.brand : undefined,
+          transform:
+            isCard && isAppleLight && pressed
+              ? [{ scale: APPLE_LIGHT_METRICS.cardPressScale }]
+              : undefined,
         },
       ]}
     >
@@ -148,7 +195,11 @@ export function TopicCard({
             </Text>
 
             <Text
-              style={[typography.metadata, { color: colors.textSecondary }]}
+              style={[
+                typography.metadata,
+                isAppleLight && tabularNums,
+                { color: colors.textSecondary },
+              ]}
               numberOfLines={1}
               maxFontSizeMultiplier={1.35}
             >
@@ -208,7 +259,13 @@ export function TopicCard({
                 onPressNode(topic.node.name);
               }
             }}
-            style={[styles.nodePill, { backgroundColor: colors.surface2 }]}
+            style={[
+              styles.nodePill,
+              isAppleLight && styles.appleLightNodePill,
+              {
+                backgroundColor: isAppleLight ? APPLE_LIGHT.bg : colors.surface2,
+              },
+            ]}
           >
             <Text
               style={[typography.nodePill, { color: colors.textSecondary }]}
@@ -266,7 +323,11 @@ export function TopicCard({
           <View style={styles.footerItem}>
             <Ionicons name="chatbubble-outline" size={15} color={colors.iconInactive} />
             <Text
-              style={[typography.metadata, { color: colors.textSecondary }]}
+              style={[
+                typography.metadata,
+                isAppleLight && tabularNums,
+                { color: colors.textSecondary },
+              ]}
               maxFontSizeMultiplier={1.35}
             >
               {formatCount(topic.replies)} 回复
@@ -297,6 +358,11 @@ const styles = StyleSheet.create({
     marginVertical: spacing.xs,
     padding: spacing.md,
     borderRadius: radius.card,
+  },
+  appleLightCardContainer: {
+    borderRadius: APPLE_LIGHT_METRICS.cardRadius,
+    borderCurve: 'continuous',
+    padding: spacing.md + 2,
   },
   classicContainer: {
     paddingHorizontal: spacing.lg,
@@ -382,6 +448,10 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radius.soft,
     maxWidth: 120,
+  },
+  appleLightNodePill: {
+    borderRadius: APPLE_LIGHT_METRICS.pillRadius,
+    paddingHorizontal: 9,
   },
   footer: {
     flexDirection: 'row',

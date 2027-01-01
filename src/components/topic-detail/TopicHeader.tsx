@@ -17,6 +17,7 @@ import type { AppColors, AppTypography } from '@/theme/tokens';
 import { formatRelativeTime } from '@/utils/format';
 
 import { REPLY_MODE_OPTIONS, styles } from './styles';
+import { UserSignature } from './UserSignature';
 
 export type { ReplySortOrder };
 
@@ -221,6 +222,8 @@ export function TopicHeader({
             ))}
           </View>
         ) : null}
+
+        <UserSignature signature={topic.signature} signatureHtml={topic.signatureHtml} />
 
         <View style={[styles.repliesDivider, { borderTopColor: colors.divider }]}>
           <Text style={[typography.sectionHeader, { color: colors.textSecondary }]}>

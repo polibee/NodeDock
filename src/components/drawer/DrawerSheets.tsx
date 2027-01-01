@@ -4,10 +4,10 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AvatarImage } from '@/components/AvatarImage';
-import type { ThemeMode, ViewMode } from '@/theme/ThemeProvider';
+import type { ThemeMode, UiStyle, ViewMode } from '@/theme/ThemeProvider';
 import { ACCENT_COLOR_PRESETS, type AccentColorValue, type AppColors } from '@/theme/tokens';
 
-import { APPEARANCE_OPTIONS, styles, VIEW_MODE_CARDS } from './styles';
+import { APPEARANCE_OPTIONS, styles, UI_STYLE_OPTIONS, VIEW_MODE_CARDS } from './styles';
 
 export interface DrawerAccountSheetProps {
   visible: boolean;
@@ -149,10 +149,12 @@ export interface DrawerAppearanceSheetProps {
   bottomInset: number;
   viewMode: ViewMode;
   themeMode: ThemeMode;
+  uiStyle: UiStyle;
   accentColor: AccentColorValue;
   onClose: () => void;
   onSelectViewMode: (mode: ViewMode) => void;
   onSelectThemeMode: (mode: ThemeMode) => void;
+  onSelectUiStyle: (style: UiStyle) => void;
   onSelectAccentColor: (value: AccentColorValue) => void;
 }
 
@@ -162,14 +164,22 @@ export function DrawerAppearanceSheet({
   bottomInset,
   viewMode,
   themeMode,
+  uiStyle,
   accentColor,
   onClose,
   onSelectViewMode,
   onSelectThemeMode,
+  onSelectUiStyle,
   onSelectAccentColor,
 }: DrawerAppearanceSheetProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <View style={styles.sheetBackdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View
@@ -178,11 +188,54 @@ export function DrawerAppearanceSheet({
             {
               backgroundColor: colors.card,
               paddingBottom: Math.max(bottomInset, 20) + 10,
+              maxHeight: '85%',
             },
           ]}
         >
           <View style={[styles.sheetGrabber, { backgroundColor: colors.divider }]} />
           <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>主题风格与外观</Text>
+
+          <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+            {/* UI Style Quick Cards: Default vs Apple HIG */}
+          <View style={styles.personaCardsRow}>
+            {UI_STYLE_OPTIONS.map((opt) => {
+              const selected = uiStyle === opt.key;
+              return (
+                <Pressable
+                  key={opt.key}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    onSelectUiStyle(opt.key);
+                  }}
+                  style={[
+                    styles.personaCard,
+                    {
+                      backgroundColor: colors.surface2,
+                      borderColor: selected ? colors.brand : colors.divider,
+                      borderWidth: selected ? 1.6 : StyleSheet.hairlineWidth * 2,
+                    },
+                  ]}
+                >
+                  <View style={styles.personaCardHeader}>
+                    <Text style={[styles.personaCardTitle, { color: colors.textPrimary }]}>
+                      {opt.title}
+                    </Text>
+                    <Ionicons
+                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={17}
+                      color={selected ? colors.brand : colors.textSecondary}
+                    />
+                  </View>
+                  <Text
+                    style={[styles.personaCardSub, { color: colors.textSecondary }]}
+                    numberOfLines={1}
+                  >
+                    {opt.subtitle}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
           {/* Dual Layout Persona Quick Cards */}
           <View style={styles.personaCardsRow}>
@@ -276,6 +329,7 @@ export function DrawerAppearanceSheet({
                 </Pressable>
               );
             })}
+          </ScrollView>
           </ScrollView>
         </View>
       </View>

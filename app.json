@@ -2,7 +2,7 @@
   "expo": {
     "name": "NodeDock",
     "slug": "ns2",
-    "version": "1.0.8",
+    "version": "1.1.2",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -44,7 +44,7 @@
       }
     },
     "android": {
-      "versionCode": 5,
+      "versionCode": 8,
       "adaptiveIcon": {
         "backgroundColor": "#2D7FF9",
         "foregroundImage": "./assets/app-icons/loupe.png"
@@ -234,7 +234,8 @@
         }
       ],
       "@bacons/apple-targets",
-      "./plugins/withProductionCompliance"
+      "./plugins/withProductionCompliance",
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,

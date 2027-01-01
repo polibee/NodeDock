@@ -3,12 +3,22 @@ import { LegendList, type LegendListRef } from '@legendapp/list/react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNodeDetail, useNodeTopics, type TopicSummary } from '@/api';
 import { EmptyState } from '@/components/EmptyState';
 import { ListFooter } from '@/components/ListFooter';
+import { PaginationScrollDock } from '@/components/PaginationScrollDock';
 import { RefreshFeedbackPill } from '@/components/RefreshFeedbackPill';
 import { SafeScreen } from '@/components/SafeScreen';
 import { SwipeableTopicCard } from '@/components/SwipeableTopicCard';
@@ -61,20 +71,30 @@ export function NodeDetailContent({
   const { recordNodeVisit, enrichNodeVisit } = useNodeHistoryActions();
   const sortMode = useNodeSortMode(nodeName);
   const canToggleSort = supportsNodeSortToggle(nodeName);
+  const insets = useSafeAreaInsets();
   const listRef = useRef<LegendListRef>(null);
   const recordedNodeNameRef = useRef<string | null>(null);
+  const [anchorPage, setAnchorPage] = useState(1);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const showScrollTopRef = useRef(false);
 
   const handleSelectSortMode = useCallback(
     (nextMode: NodeSortMode) => {
       if (!nodeName || !canToggleSort || nextMode === sortMode) return;
       void Haptics.selectionAsync();
       setNodeSortMode(nodeName, nextMode);
+      setAnchorPage(1);
+      showScrollTopRef.current = false;
+      setShowScrollTop(false);
       listRef.current?.scrollToOffset({ offset: 0, animated: false });
     },
     [canToggleSort, nodeName, sortMode],
   );
 
   useEffect(() => {
+    setAnchorPage(1);
+    showScrollTopRef.current = false;
+    setShowScrollTop(false);
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [nodeName]);
 
@@ -125,7 +145,30 @@ export function NodeDetailContent({
     error,
     refetch,
     fetchNextPage,
-  } = useNodeTopics(nodeName);
+  } = useNodeTopics(nodeName, anchorPage);
+
+  const lastLoadedPage = data?.pages[data.pages.length - 1]?.page ?? anchorPage;
+
+  const handleListScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const shouldShow = event.nativeEvent.contentOffset.y > 420;
+    if (shouldShow !== showScrollTopRef.current) {
+      showScrollTopRef.current = shouldShow;
+      setShowScrollTop(shouldShow);
+    }
+  }, []);
+
+  const handleChangePage = useCallback((targetPage: number) => {
+    setAnchorPage(targetPage);
+    showScrollTopRef.current = false;
+    setShowScrollTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []);
+
+  const handleScrollToTop = useCallback(() => {
+    showScrollTopRef.current = false;
+    setShowScrollTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, []);
 
   const topics = useMemo<TopicSummary[]>(() => {
     const all = data?.pages.flatMap((p) => p.items) ?? [];
@@ -257,6 +300,8 @@ export function NodeDetailContent({
         contentContainerStyle={
           viewMode === 'card' ? styles.cardListContent : styles.classicListContent
         }
+        onScroll={handleListScroll}
+        scrollEventThrottle={16}
         refreshControl={refreshControl}
         renderItem={({ item }) => (
           <SwipeableTopicCard
@@ -309,6 +354,18 @@ export function NodeDetailContent({
         }
       />
       <RefreshFeedbackPill refreshing={refreshing} feedback={feedback} onHidden={clearFeedback} />
+      {topics.length > 0 || anchorPage > 1 ? (
+        <PaginationScrollDock
+          showPagination={Boolean(hasNextPage) || lastLoadedPage > 1}
+          currentPage={lastLoadedPage}
+          hasNextPage={Boolean(hasNextPage)}
+          isLoadingPage={isFetchingNextPage || isLoading}
+          onChangePage={handleChangePage}
+          showScrollTop={showScrollTop}
+          onScrollToTop={handleScrollToTop}
+          bottomOffset={Math.max(insets.bottom, 12) + 14}
+        />
+      ) : null}
     </View>
   );
 

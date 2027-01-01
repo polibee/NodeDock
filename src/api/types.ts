@@ -116,6 +116,7 @@ export interface TopicDetail extends TopicSummary {
   isCollected?: boolean;
   isRestricted?: boolean;
   signature?: string;
+  signatureHtml?: string;
   /** 检测到由 NodeDock 客户端发布（通过零宽隐形指纹识别） */
   viaNodeDock?: boolean;
 }
@@ -142,6 +143,7 @@ export interface Reply {
   /** 第 1 页顶部展示的置顶热评副本（该评论在其真实楼层位置仍会再次出现） */
   isPinnedCopy?: boolean;
   signature?: string;
+  signatureHtml?: string;
   badges?: string[];
   /** 检测到由 NodeDock 客户端回复（通过零宽隐形指纹识别） */
   viaNodeDock?: boolean;

@@ -1317,6 +1317,7 @@ export function parseNodeSeekPostPageHtml(
         isPinned,
         isPinnedCopy: isPinnedCopy || undefined,
         signature: c.signature ? stripHtml(c.signature) : undefined,
+        signatureHtml: c.signature ? c.signature.trim() : undefined,
         badges: mergedBadges,
         member: {
           id: uid,
@@ -1369,6 +1370,8 @@ export function parseNodeSeekPostPageHtml(
       isLocked: Boolean(postData.locked),
       requiredReadingLevel: postData.rank ? Number(postData.rank) : undefined,
       isRestricted: Boolean(restrictedMessage && !cleanedOpMd && !renderedOpHtml),
+      signature: opComment?.signature ? stripHtml(opComment.signature) : undefined,
+      signatureHtml: opComment?.signature ? opComment.signature.trim() : undefined,
       member: {
         id: opUid,
         username: opName,
